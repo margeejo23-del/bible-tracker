@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>Bible Reading Tracker — NWT Study Edition</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh}
+  a{color:#2563eb;text-decoration:none}
+  a:hover{text-decoration:underline}
+  button{font-family:inherit;cursor:pointer}
+
+  .app{max-width:600px;margin:0 auto;padding:1rem}
+
+  /* header */
+  .header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px}
+  .header h1{font-size:17px;font-weight:600;color:#1a1a1a}
+  .header a{font-size:12px}
+  .tab-bar{display:flex;gap:6px}
+  .tab-btn{padding:6px 16px;font-size:13px;border-radius:8px;border:1px solid #ddd;background:transparent;color:#1a1a1a;font-weight:400}
+  .tab-btn.active{background:#e8e8e8;font-weight:500}
+
+  /* stat cards */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem}
+  .stat{background:#fff;border-radius:10px;padding:0.9rem;text-align:center;border:1px solid #e5e5e5}
+  .stat-label{font-size:12px;color:#666;margin-bottom:4px}
+  .stat-value{font-size:22px;font-weight:600;color:#1a1a1a}
+
+  /* progress bar */
+  .progress-card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem}
+  .progress-row{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;color:#555}
+  .progress-row span:last-child{font-weight:500;color:#1a1a1a}
+  .bar-bg{height:10px;background:#eee;border-radius:999px;overflow:hidden}
+  .bar-fill{height:100%;background:#2563eb;border-radius:999px;transition:width 0.4s}
+  .progress-tip{margin-top:10px;font-size:12px;color:#888}
+
+  /* in-progress */
+  .section-title{font-size:14px;font-weight:600;margin-bottom:0.75rem;color:#1a1a1a}
+  .inprogress-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem}
+  .inprogress-card{padding:0.75rem 1rem;border:1px solid #e5e5e5;border-radius:10px;background:#fff}
+  .inprogress-card a{font-weight:600;font-size:14px;display:block;margin-bottom:3px}
+  .inprogress-card p{font-size:12px;color:#666;margin-bottom:8px}
+  .mark-btn{font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid #ddd;background:transparent;color:#1a1a1a}
+
+  /* resources */
+  .resources{margin-top:1.5rem;padding:0.75rem 1rem;background:#fff;border-radius:10px;border:1px solid #e5e5e5}
+  .resources p{font-size:13px;font-weight:600;margin-bottom:8px}
+  .resources a{display:block;font-size:13px;margin-bottom:4px}
+
+  /* empty state */
+  .empty{text-align:center;padding:2rem 0;color:#666;font-size:14px}
+  .empty p{margin-bottom:10px}
+
+  /* section filter */
+  .section-filter{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+  .filter-btn{padding:5px 12px;font-size:12px;border-radius:8px;border:1px solid #ddd;background:transparent;color:#1a1a1a}
+  .filter-btn.active{background:#e8e8e8;font-weight:500}
+
+  /* book list */
+  .book-item{margin-bottom:8px;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;background:#fff}
+  .book-header{display:flex;align-items:center;justify-content:space-between;padding:0.85rem 1rem;cursor:pointer}
+  .book-header:active{background:#f9f9f9}
+  .book-left{display:flex;align-items:center;gap:10px}
+  .dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1px solid #ccc;background:#eee}
+  .dot.done{background:#dcfce7;border-color:#86efac}
+  .dot.partial{background:#fef9c3;border-color:#fde047}
+  .book-name{font-size:15px;font-weight:500}
+  .book-right{display:flex;align-items:center;gap:10px}
+  .book-count{font-size:12px;color:#666}
+  .book-link{font-size:11px;color:#2563eb}
+
+  /* chapters */
+  .chapters{padding:0 1rem 1rem;display:flex;flex-wrap:wrap;gap:6px}
+  .ch-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+  .ch-link{width:40px;height:40px;border-radius:8px;font-size:14px;font-weight:400;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid #ddd;background:#f5f5f5;color:#1a1a1a;text-decoration:none}
+  .ch-link.done{background:#dcfce7;border-color:#86efac;color:#166534;font-weight:500}
+  .ch-mark{width:40px;height:20px;border-radius:4px;font-size:10px;
+    border:1px solid #ddd;background:transparent;color:#999}
+  .ch-mark.done{background:#dcfce7;border-color:#86efac;color:#166534}
+  .read-link{display:inline-block;margin-top:8px;font-size:12px;color:#2563eb}
+
+  /* plan select */
+  .plan-screen{max-width:520px;margin:0 auto;padding:2rem 1rem}
+  .plan-screen h1{font-size:20px;font-weight:600;margin-bottom:4px}
+  .plan-screen .sub{font-size:13px;color:#666;margin-bottom:4px}
+  .plan-screen .sub2{font-size:12px;color:#999;margin-bottom:1.5rem}
+  .plan-option{padding:1rem 1.25rem;margin-bottom:10px;border-radius:12px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .plan-option.selected{border:2px solid #2563eb}
+  .plan-option h3{font-size:15px;font-weight:600;margin-bottom:3px}
+  .plan-option p{font-size:13px;color:#666;margin-bottom:3px}
+  .plan-option small{font-size:12px;color:#999}
+  .start-btn{width:100%;padding:12px;font-size:15px;border-radius:10px;background:#2563eb;color:#fff;border:none;font-weight:600;margin-top:1.5rem}
+  .reset-btn{margin-top:1.5rem;font-size:12px;color:#aaa;background:none;border:none;padding:0}
+
+  @media(max-width:400px){
+    .stats{grid-template-columns:repeat(3,1fr)}
+    .stat-value{font-size:18px}
+    .inprogress-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const HAS=[
+  {name:"Genesis",slug:"genesis",chapters:50},{name:"Exodus",slug:"exodus",chapters:40},
+  {name:"Leviticus",slug:"leviticus",chapters:27},{name:"Numbers",slug:"numbers",chapters:36},
+  {name:"Deuteronomy",slug:"deuteronomy",chapters:34},{name:"Joshua",slug:"joshua",chapters:24},
+  {name:"Judges",slug:"judges",chapters:21},{name:"Ruth",slug:"ruth",chapters:4},
+  {name:"1 Samuel",slug:"1-samuel",chapters:31},{name:"2 Samuel",slug:"2-samuel",chapters:24},
+  {name:"1 Kings",slug:"1-kings",chapters:22},{name:"2 Kings",slug:"2-kings",chapters:25},
+  {name:"1 Chronicles",slug:"1-chronicles",chapters:29},{name:"2 Chronicles",slug:"2-chronicles",chapters:36},
+  {name:"Ezra",slug:"ezra",chapters:10},{name:"Nehemiah",slug:"nehemiah",chapters:13},
+  {name:"Esther",slug:"esther",chapters:10},{name:"Job",slug:"job",chapters:42},
+  {name:"Psalms",slug:"psalms",chapters:150},{name:"Proverbs",slug:"proverbs",chapters:31},
+  {name:"Ecclesiastes",slug:"ecclesiastes",chapters:12},{name:"Song of Solomon",slug:"song-of-solomon",chapters:8},
+  {name:"Isaiah",slug:"isaiah",chapters:66},{name:"Jeremiah",slug:"jeremiah",chapters:52},
+  {name:"Lamentations",slug:"lamentations",chapters:5},{name:"Ezekiel",slug:"ezekiel",chapters:48},
+  {name:"Daniel",slug:"daniel",chapters:12},{name:"Hosea",slug:"hosea",chapters:14},
+  {name:"Joel",slug:"joel",chapters:3},{name:"Amos",slug:"amos",chapters:9},
+  {name:"Obadiah",slug:"obadiah",chapters:1},{name:"Jonah",slug:"jonah",chapters:4},
+  {name:"Micah",slug:"micah",chapters:7},{name:"Nahum",slug:"nahum",chapters:3},
+  {name:"Habakkuk",slug:"habakkuk",chapters:3},{name:"Zephaniah",slug:"zephaniah",chapters:3},
+  {name:"Haggai",slug:"haggai",chapters:2},{name:"Zechariah",slug:"zechariah",chapters:14},
+  {name:"Malachi",slug:"malachi",chapters:4}
+];
+const CGS=[
+  {name:"Matthew",slug:"matthew",chapters:28},{name:"Mark",slug:"mark",chapters:16},
+  {name:"Luke",slug:"luke",chapters:24},{name:"John",slug:"john",chapters:21},
+  {name:"Acts",slug:"acts",chapters:28},{name:"Romans",slug:"romans",chapters:16},
+  {name:"1 Corinthians",slug:"1-corinthians",chapters:16},{name:"2 Corinthians",slug:"2-corinthians",chapters:13},
+  {name:"Galatians",slug:"galatians",chapters:6},{name:"Ephesians",slug:"ephesians",chapters:6},
+  {name:"Philippians",slug:"philippians",chapters:4},{name:"Colossians",slug:"colossians",chapters:4},
+  {name:"1 Thessalonians",slug:"1-thessalonians",chapters:5},{name:"2 Thessalonians",slug:"2-thessalonians",chapters:3},
+  {name:"1 Timothy",slug:"1-timothy",chapters:6},{name:"2 Timothy",slug:"2-timothy",chapters:4},
+  {name:"Titus",slug:"titus",chapters:3},{name:"Philemon",slug:"philemon",chapters:1},
+  {name:"Hebrews",slug:"hebrews",chapters:13},{name:"James",slug:"james",chapters:5},
+  {name:"1 Peter",slug:"1-peter",chapters:5},{name:"2 Peter",slug:"2-peter",chapters:3},
+  {name:"1 John",slug:"1-john",chapters:5},{name:"2 John",slug:"2-john",chapters:1},
+  {name:"3 John",slug:"3-john",chapters:1},{name:"Jude",slug:"jude",chapters:1},
+  {name:"Revelation",slug:"revelation",chapters:22}
+];
+const PLANS={
+  full:{name:"Complete Bible",desc:"All 66 books — Hebrew-Aramaic & Christian Greek Scriptures.",books:[...HAS,...CGS]},
+  has:{name:"Hebrew-Aramaic Scriptures",desc:"39 books of the Hebrew-Aramaic Scriptures.",books:HAS},
+  cgs:{name:"Christian Greek Scriptures",desc:"27 books of the Christian Greek Scriptures.",books:CGS}
+};
+const KEY="bible_nwt_standalone_v1";
+function bookUrl(s){return`https://www.jw.org/en/library/bible/study-bible/books/${s}/`;}
+function chUrl(s,c){return`https://www.jw.org/en/library/bible/study-bible/books/${s}/${c}/`;}
+function todayStr(){return new Date().toISOString().slice(0,10);}
+
+let state={plan:null,read:{},streak:0,lastDate:null,view:"dashboard",expanded:null,section:"all",selPlan:"full"};
+try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);state={...state,...p,view:"dashboard",expanded:null,section:"all",selPlan:p.plan||"full"};}}catch{}
+
+function saveState(){try{localStorage.setItem(KEY,JSON.stringify({plan:state.plan,read:state.read,streak:state.streak,lastDate:state.lastDate}));}catch{}}
+
+function setState(patch){Object.assign(state,patch);render();saveState();}
+
+function toggleChapter(book,ch){
+  const key=`${book}__${ch}`,today=todayStr();
+  const read={...state.read};
+  if(read[key]){delete read[key];}
+  else{
+    read[key]=today;
+    if(state.lastDate!==today){
+      const y=new Date();y.setDate(y.getDate()-1);
+      const yStr=y.toISOString().slice(0,10);
+      const streak=(state.lastDate===yStr||state.lastDate===today)?state.streak+1:1;
+      setState({read,streak,lastDate:today});return;
+    }
+  }
+  setState({read});
+}
+
+function render(){
+  const root=document.getElementById("root");
+  if(!state.plan){root.innerHTML=renderPlanSelect();bindPlanSelect();return;}
+  const books=PLANS[state.plan].books;
+  const totalCh=books.reduce((a,b)=>a+b.chapters,0);
+  const doneCh=Object.keys(state.read).length;
+  const pct=totalCh?Math.round((doneCh/totalCh)*100):0;
+  const doneBooks=books.filter(b=>{for(let i=1;i<=b.chapters;i++)if(!state.read[`${b.name}__${i}`])return false;return true;}).length;
+  root.innerHTML=`<div class="app">${renderHeader()}${state.view==="dashboard"?renderDashboard(books,totalCh,doneCh,pct,doneBooks):renderBooks(books)}</div>`;
+  bindEvents(books);
+}
+
+function renderPlanSelect(){
+  return`<div class="plan-screen">
+    <h1>Bible reading tracker</h1>
+    <p class="sub">Based on the <a href="https://www.jw.org/en/library/bible/study-bible/books/" target="_blank">NWT Study Edition</a> on jw.org</p>
+    <p class="sub2">Tap a chapter to read on jw.org, then mark it done.</p>
+    ${Object.entries(PLANS).map(([k,v])=>`
+      <div class="plan-option${state.selPlan===k?" selected":""}" data-plan="${k}">
+        <h3>${v.name}</h3>
+        <p>${v.desc}</p>
+        <small>${v.books.length} books · ${v.books.reduce((a,b)=>a+b.chapters,0)} chapters</small>
+      </div>`).join("")}
+    <button class="start-btn" id="startBtn">Start plan</button>
+  </div>`;
+}
+
+function renderHeader(){
+  return`<div class="header">
+    <div>
+      <h1>NWT Study Edition — ${PLANS[state.plan].name}</h1>
+      <a href="https://www.jw.org/en/library/bible/study-bible/books/" target="_blank">Open on jw.org ↗</a>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn${state.view==="dashboard"?" active":""}" data-view="dashboard">Dashboard</button>
+      <button class="tab-btn${state.view==="books"?" active":""}" data-view="books">Books</button>
+    </div>
+  </div>`;
+}
+
+function renderDashboard(books,totalCh,doneCh,pct,doneBooks){
+  const inProgress=books.filter(b=>{const d=Array.from({length:b.chapters},(_,i)=>state.read[`${b.name}__${i+1}`]);return d.some(x=>x)&&!d.every(x=>x);});
+  return`
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Progress</div><div class="stat-value">${pct}%</div></div>
+      <div class="stat"><div class="stat-label">Streak</div><div class="stat-value">${state.streak}d</div></div>
+      <div class="stat"><div class="stat-label">Books done</div><div class="stat-value">${doneBooks}/${books.length}</div></div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-row"><span>Chapters read</span><span>${doneCh} / ${totalCh}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <p class="progress-tip">Reading 3–5 chapters daily completes the Bible in one year. — jw.org</p>
+    </div>
+    ${inProgress.length?`
+      <p class="section-title">Continue reading</p>
+      <div class="inprogress-grid">
+        ${inProgress.slice(0,4).map(b=>{
+          const done=Array.from({length:b.chapters},(_,i)=>state.read[`${b.name}__${i+1}`]).filter(Boolean).length;
+          return`<div class="inprogress-card">
+            <a href="${bookUrl(b.slug)}" target="_blank">${b.name} ↗</a>
+            <p>${done}/${b.chapters} chapters</p>
+            <button class="mark-btn" data-goto="${b.name}">Mark chapters</button>
+          </div>`;
+        }).join("")}
+      </div>`:`
+      <div class="empty"><p>No chapters marked yet.</p><a href="https://www.jw.org/en/library/bible/study-bible/books/" target="_blank">Read the NWT Study Edition on jw.org ↗</a></div>`}
+    <div class="resources">
+      <p>NWT Study Edition resources</p>
+      <a href="https://www.jw.org/en/library/bible/study-bible/books/" target="_blank">Open NWT Study Edition ↗</a>
+      <a href="https://www.jw.org/en/library/series/more-topics/bible-reading-plan/" target="_blank">Bible-Reading Plans ↗</a>
+      <a href="https://www.jw.org/en/library/tracts/Schedule-for-Bible-Reading/" target="_blank">Printable Schedule ↗</a>
+    </div>
+    <div style="margin-top:1.5rem">
+      <button class="reset-btn" id="resetBtn">Reset progress</button>
+    </div>`;
+}
+
+function renderBooks(books){
+  const showBooks=state.plan==="full"?
+    (state.section==="has"?books.filter(b=>HAS.find(h=>h.name===b.name)):
+     state.section==="cgs"?books.filter(b=>CGS.find(h=>h.name===b.name)):books):books;
+  return`
+    ${state.plan==="full"?`<div class="section-filter">
+      ${[["all","All books"],["has","Hebrew-Aramaic"],["cgs","Greek Scriptures"]].map(([k,l])=>
+        `<button class="filter-btn${state.section===k?" active":""}" data-section="${k}">${l}</button>`).join("")}
+    </div>`:""}
+    ${showBooks.map(b=>{
+      const doneChs=Array.from({length:b.chapters},(_,i)=>state.read[`${b.name}__${i+1}`]).filter(Boolean).length;
+      const complete=doneChs===b.chapters;
+      const partial=doneChs>0&&!complete;
+      const isOpen=state.expanded===b.name;
+      return`<div class="book-item">
+        <div class="book-header" data-toggle="${b.name}">
+          <div class="book-left">
+            <div class="dot${complete?" done":partial?" partial":""}"></div>
+            <span class="book-name">${b.name}</span>
+          </div>
+          <div class="book-right">
+            <span class="book-count">${doneChs}/${b.chapters}</span>
+            <a href="${bookUrl(b.slug)}" target="_blank" class="book-link" onclick="event.stopPropagation()">jw.org ↗</a>
+          </div>
+        </div>
+        ${isOpen?`<div class="chapters">
+          ${Array.from({length:b.chapters},(_,i)=>i+1).map(ch=>{
+            const done=!!state.read[`${b.name}__${ch}`];
+            return`<div class="ch-wrap">
+              <a href="${chUrl(b.slug,ch)}" target="_blank" class="ch-link${done?" done":""}">${ch}</a>
+              <button class="ch-mark${done?" done":""}" data-book="${b.name}" data-ch="${ch}">${done?"✓":"mark"}</button>
+            </div>`;
+          }).join("")}
+          <a href="${bookUrl(b.slug)}" target="_blank" class="read-link">Read ${b.name} on NWT Study Edition ↗</a>
+        </div>`:""}
+      </div>`;
+    }).join("")}`;
+}
+
+function bindPlanSelect(){
+  document.querySelectorAll(".plan-option").forEach(el=>{
+    el.addEventListener("click",()=>setState({selPlan:el.dataset.plan}));
+  });
+  document.getElementById("startBtn")?.addEventListener("click",()=>setState({plan:state.selPlan,read:{},streak:0,lastDate:null,view:"dashboard"}));
+}
+
+function bindEvents(books){
+  document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>setState({view:btn.dataset.view})));
+  document.querySelectorAll(".filter-btn").forEach(btn=>btn.addEventListener("click",()=>setState({section:btn.dataset.section})));
+  document.querySelectorAll(".book-header").forEach(el=>el.addEventListener("click",()=>setState({expanded:state.expanded===el.dataset.toggle?null:el.dataset.toggle})));
+  document.querySelectorAll(".ch-mark").forEach(btn=>btn.addEventListener("click",()=>toggleChapter(btn.dataset.book,parseInt(btn.dataset.ch))));
+  document.querySelectorAll(".mark-btn[data-goto]").forEach(btn=>btn.addEventListener("click",()=>setState({view:"books",expanded:btn.dataset.goto})));
+  document.getElementById("resetBtn")?.addEventListener("click",()=>{if(confirm("Reset all progress?"))setState({plan:null,read:{},streak:0,lastDate:null,view:"dashboard",expanded:null});});
+}
+
+render();
+</script>
+</body>
+</html>
